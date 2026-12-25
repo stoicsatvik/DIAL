@@ -1,0 +1,27 @@
+name: DIAL live free smoke
+on:
+  push:
+    paths:
+      - '.github/workflows/live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dial-live-free
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python research/live.py
+        env:
+          OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-evidence
+          path: reports/live.json
