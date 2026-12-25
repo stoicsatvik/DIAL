@@ -1,0 +1,25 @@
+name: DIAL paired simulation
+on:
+  push:
+    paths:
+      - 'research/paired.py'
+      - '.github/workflows/paired.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - run: python research/paired.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-evidence
+          path: reports/paired.json
+          if-no-files-found: error
