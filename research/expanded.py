@@ -3,6 +3,7 @@ from pathlib import Path
 
 MODEL="nvidia/nemotron-3.5-lightning:free"
 BUDGET=40
+COMPLETED=frozenset(["shipment-4","invoice-4","invoice-0","return-1","subscription-2","ticket-1","ticket-0","invoice-2","invoice-1","shipment-0","ticket-4","return-0","return-4","subscription-1","shipment-1","return-2"])
 MIN_INTERVAL=3.2
 _last_request=0.0
 
@@ -66,7 +67,7 @@ def main():
     limit=remaining_quota(); budget=[limit]; rows=[]; rng=random.Random(42); cs=cases(); rng.shuffle(cs)
     for c in cs:
         if budget[0]<8: break
-        if c["ref"] in {"shipment-4","invoice-4","invoice-0","return-1","subscription-2","ticket-1","ticket-0","invoice-2","invoice-1"}: continue
+        if c["ref"] in COMPLETED: continue
         pair={"case":c}; order=[False,True]; rng.shuffle(order)
         for compiled in order:
             arm="compiled" if compiled else "baseline"; pair[arm]=run(c,compiled,budget)
