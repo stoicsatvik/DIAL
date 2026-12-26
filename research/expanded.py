@@ -63,6 +63,15 @@ def run(c,compiled,budget):
     except Exception as e:
         error={"type":type(e).__name__,"http_status":getattr(e,"code",None)}
     return {"correct":answer==expected(c) and b.evidence and b.invalid==0,"invalid":b.invalid,"calls":calls,"tokens":tokens,"seconds":time.monotonic()-start-wait,"pacing_seconds":wait,"error":error}
+def acceptance_failures(rows):
+    failures=[]
+    for p in rows:
+        for arm in ("baseline","compiled"):
+            if p.get(arm,{}).get("invalid",0): failures.append((p["case"]["ref"],arm,"invalid_action"))
+        if p.get("baseline",{}).get("correct") and "compiled" in p and not p["compiled"]["error"] and not p["compiled"]["correct"]:
+            failures.append((p["case"]["ref"],"compiled","correctness_regression"))
+    return failures
+
 def main():
     limit=remaining_quota(); budget=[limit]; rows=[]; rng=random.Random(42); cs=cases(); rng.shuffle(cs)
     for c in cs:
@@ -73,9 +82,12 @@ def main():
             arm="compiled" if compiled else "baseline"; pair[arm]=run(c,compiled,budget)
             if pair[arm]["error"]: break
         rows.append(pair)
+        if acceptance_failures(rows): break
         if any(pair.get(a,{}).get("error") for a in ("baseline","compiled")): break
     complete=[p for p in rows if all(a in p and not p[a]["error"] for a in ("baseline","compiled"))]
     totals={a:{k:sum(p[a][k] for p in complete) for k in ("correct","invalid","calls","tokens","seconds")} for a in ("baseline","compiled")}
     report={"model":MODEL,"planned":len(cs),"completed_pairs":len(complete),"requests_used":limit-budget[0],"initial_budget":limit,"totals":totals,"correctness_regressions":sum(p["baseline"]["correct"] and not p["compiled"]["correct"] for p in complete),"rows":rows,"limitations":"Synthetic read-only backend, six domain labels sharing one workflow; no production or monetary savings claim."}
+    report["acceptance_failures"]=acceptance_failures(rows)
     Path("reports").mkdir(exist_ok=True); Path("reports/expanded.json").write_text(json.dumps(report,indent=2)); print(json.dumps(report,indent=2))
+    if report["acceptance_failures"]: raise SystemExit(1)
 if __name__=="__main__": main()
