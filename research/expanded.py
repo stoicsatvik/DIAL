@@ -68,8 +68,16 @@ def acceptance_failures(rows):
     for p in rows:
         for arm in ("baseline","compiled"):
             if p.get(arm,{}).get("invalid",0): failures.append((p["case"]["ref"],arm,"invalid_action"))
-        if p.get("baseline",{}).get("correct") and "compiled" in p and not p["compiled"]["error"] and not p["compiled"]["correct"]:
-            failures.append((p["case"]["ref"],"compiled","correctness_regression"))
+        for arm in ("baseline","compiled"):
+            result=p.get(arm)
+            if result is None:
+                failures.append((p["case"]["ref"],arm,"incomplete_pair"))
+            elif result.get("error"):
+                status=result["error"].get("http_status")
+                reason="provider_interruption" if status in (402,429) else "execution_error"
+                failures.append((p["case"]["ref"],arm,reason))
+        if p.get("baseline",{}).get("correct") and "compiled" in p and not p["compiled"]["correct"]:
+            failures.append((p["case"]["ref"],"compiled","correctness_regression" if not p["compiled"]["error"] else "optimized_completion_failure"))
     return failures
 
 def main():
