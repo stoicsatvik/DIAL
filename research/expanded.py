@@ -76,6 +76,10 @@ def acceptance_failures(rows):
                 status=result["error"].get("http_status")
                 reason="provider_interruption" if status in (402,429) else "execution_error"
                 failures.append((p["case"]["ref"],arm,reason))
+        for arm in ("baseline","compiled"):
+            result=p.get(arm)
+            if result is not None and not result.get("error") and result.get("correct") is not True:
+                failures.append((p["case"]["ref"],arm,"incorrect_outcome"))
         if p.get("baseline",{}).get("correct") and "compiled" in p and not p["compiled"]["correct"]:
             failures.append((p["case"]["ref"],"compiled","correctness_regression" if not p["compiled"]["error"] else "optimized_completion_failure"))
     return failures
