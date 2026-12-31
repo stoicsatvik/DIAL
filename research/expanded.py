@@ -84,6 +84,10 @@ def acceptance_failures(rows):
             failures.append((p["case"]["ref"],"compiled","correctness_regression" if not p["compiled"]["error"] else "optimized_completion_failure"))
     return failures
 
+def aggregate(rows):
+    """Count all attempted arms, including failed and incomplete pairs."""
+    return {a:{k:sum(p[a][k] for p in rows if a in p) for k in ("correct","invalid","calls","tokens","seconds")} for a in ("baseline","compiled")}
+
 def main():
     limit=remaining_quota(); budget=[limit]; rows=[]; rng=random.Random(42); cs=cases(); rng.shuffle(cs)
     for c in cs:
@@ -97,8 +101,10 @@ def main():
         if acceptance_failures(rows): break
         if any(pair.get(a,{}).get("error") for a in ("baseline","compiled")): break
     complete=[p for p in rows if all(a in p and not p[a]["error"] for a in ("baseline","compiled"))]
-    totals={a:{k:sum(p[a][k] for p in complete) for k in ("correct","invalid","calls","tokens","seconds")} for a in ("baseline","compiled")}
-    report={"model":MODEL,"planned":len(cs),"completed_pairs":len(complete),"requests_used":limit-budget[0],"initial_budget":limit,"totals":totals,"correctness_regressions":sum(p["baseline"]["correct"] and not p["compiled"]["correct"] for p in complete),"rows":rows,"limitations":"Synthetic read-only backend, six domain labels sharing one workflow; no production or monetary savings claim."}
+    totals=aggregate(rows)
+    verified=[p for p in complete if not acceptance_failures([p])]
+    verified_totals=aggregate(verified)
+    report={"model":MODEL,"planned":len(cs),"completed_pairs":len(complete),"requests_used":limit-budget[0],"initial_budget":limit,"totals":totals,"verified_pairs":len(verified),"verified_totals":verified_totals,"correctness_regressions":sum(p["baseline"]["correct"] and not p["compiled"]["correct"] for p in complete),"rows":rows,"limitations":"Synthetic read-only backend, six domain labels sharing one workflow; no production or monetary savings claim."}
     report["acceptance_failures"]=acceptance_failures(rows)
     Path("reports").mkdir(exist_ok=True); Path("reports/expanded.json").write_text(json.dumps(report,indent=2)); print(json.dumps(report,indent=2))
     if report["acceptance_failures"]: raise SystemExit(1)
