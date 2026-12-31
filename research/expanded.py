@@ -88,12 +88,18 @@ def aggregate(rows):
     """Count all attempted arms, including failed and incomplete pairs."""
     return {a:{k:sum(p[a][k] for p in rows if a in p) for k in ("correct","invalid","calls","tokens","seconds")} for a in ("baseline","compiled")}
 
+def arm_order(ref, seed=42):
+    """Independent of skipped cases and checkpoint state."""
+    order=[False,True]
+    random.Random(f"{seed}:{ref}").shuffle(order)
+    return order
+
 def main():
     limit=remaining_quota(); budget=[limit]; rows=[]; rng=random.Random(42); cs=cases(); rng.shuffle(cs)
     for c in cs:
         if budget[0]<8: break
         if c["ref"] in COMPLETED: continue
-        pair={"case":c}; order=[False,True]; rng.shuffle(order)
+        pair={"case":c}; order=arm_order(c["ref"])
         for compiled in order:
             arm="compiled" if compiled else "baseline"; pair[arm]=run(c,compiled,budget)
             if pair[arm]["error"]: break
