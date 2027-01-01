@@ -62,7 +62,8 @@ def run(c,compiled,budget):
                 messages.append({"role":"tool","tool_call_id":t["id"],"content":json.dumps(result)})
     except Exception as e:
         error={"type":type(e).__name__,"http_status":getattr(e,"code",None)}
-    return {"correct":answer==expected(c) and b.evidence and b.invalid==0,"invalid":b.invalid,"calls":calls,"tokens":tokens,"seconds":time.monotonic()-start-wait,"pacing_seconds":wait,"error":error}
+    elapsed=time.monotonic()-start
+    return {"wall_seconds":elapsed,"correct":answer==expected(c) and b.evidence and b.invalid==0,"invalid":b.invalid,"calls":calls,"tokens":tokens,"seconds":elapsed-wait,"pacing_seconds":wait,"error":error}
 def acceptance_failures(rows):
     failures=[]
     for p in rows:
@@ -86,7 +87,7 @@ def acceptance_failures(rows):
 
 def aggregate(rows):
     """Count all attempted arms, including failed and incomplete pairs."""
-    return {a:{k:sum(p[a][k] for p in rows if a in p) for k in ("correct","invalid","calls","tokens","seconds")} for a in ("baseline","compiled")}
+    return {a:{k:sum(p[a][k] for p in rows if a in p) for k in ("correct","invalid","calls","tokens","seconds","pacing_seconds","wall_seconds")} for a in ("baseline","compiled")}
 
 def arm_order(ref, seed=42):
     """Independent of skipped cases and checkpoint state."""
