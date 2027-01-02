@@ -46,7 +46,8 @@ def run(c,compiled,budget):
         for _ in range(4):
             if budget[0]<=0: raise RuntimeError("budget")
             budget[0]-=1; calls+=1
-            payload={"model":MODEL,"messages":messages,"tools":TOOLS,"temperature":0,"max_tokens":256}
+            if not MODEL.endswith(":free"): raise ValueError("non-free model")
+            payload={"model":MODEL,"messages":messages,"tools":TOOLS,"temperature":0,"max_tokens":256,"provider":{"allow_fallbacks":False}}
             req=urllib.request.Request("https://openrouter.ai/api/v1/chat/completions",data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+os.environ["OPEN_ROUTER_API_KEY"],"Content-Type":"application/json"})
             before=time.monotonic(); pace(); wait+=time.monotonic()-before
             with urllib.request.urlopen(req,timeout=45) as resp: data=json.load(resp)
